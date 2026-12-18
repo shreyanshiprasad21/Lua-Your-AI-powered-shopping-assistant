@@ -1,3 +1,4 @@
+import traceback
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,14 +25,23 @@ class ChatResponse(BaseModel):
     reply: str
     session_id: str
 
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "lua-api"}
+
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
     try:
         reply = chat_with_lua(request.message, request.session_id)
         return ChatResponse(reply=reply, session_id=request.session_id)
+
     except Exception as exc:
-        raise HTTPException(status_code=500, detail="Lua could not process this message.") from exc
+        print("LUA ERROR:")
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=500,
+            detail="Lua could not process this message."
+        ) from exc
+
